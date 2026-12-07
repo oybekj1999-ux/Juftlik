@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Juftlik Xarakter Testi</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #17212b;
+            color: #ffffff;
+            margin: 0;
+            padding: 60px 16px 36px 16px;
+            line-height: 1.5;
+        }
+        .card {
+            background: #232e3c;
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        h2, h3 { margin-top: 0; color: #ffffff; }
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: #2ea6ff;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+            text-align: center;
+        }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #2ea6ff;
+            color: #2ea6ff;
+        }
+        .option {
+            background: #17212b;
+            border: 2px solid #2b3847;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            color: #ffffff;
+            transition: 0.15s;
+        }
+        .option.selected {
+            border-color: #2ea6ff;
+            background: rgba(46, 166, 255, 0.2);
+        }
+        .badge {
+            display: inline-block;
+            background: #ff4757;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .progress {
+            height: 6px;
+            background: #2b3847;
+            border-radius: 3px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #2ea6ff;
+            width: 0%;
+            transition: 0.3s;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #2b3847;
+        }
+        .bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+        .hidden { display: none !important; }
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 1px solid #3a4a5c;
+            background: #ffffff;
+            color: #000000;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        .partner-banner {
+            background: rgba(46, 166, 255, 0.15);
+            border: 1px solid #2ea6ff;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Bosh sahifa -->
+    <div id="screen-start" class="card">
+        <h2>❤️ Juftlik Xarakter Testi</h2>
+        <div id="invite-banner" class="partner-banner hidden"></div>
+        <p style="color: #d0d7de;">Bu klinik psixologik test emas, o‘zini anglash va bir-birini tushunish uchun tuzilgan 15 savollik so‘rovnoma.</p>
+        <p style="font-size: 14px; color: #8b9bb4;">
+            💡 <b>Tavsiya:</b> Shoshilmasdan, bir-biringizga qarab bajaring. Ayniqsa <b>3-, 5-, 9-, 11- va 15-savollarni</b> yakunda chuqur muhokama qiling.
+        </p>
+        <input type="text" id="user-name" placeholder="Ismingizni kiriting...">
+        <button type="button" class="btn" id="btn-start">Testni boshlash</button>
+        <button type="button" class="btn btn-outline" id="btn-manual-code">Menda taklif kodi bor</button>
+    </div>
+
+    <!-- Qo'lda kod kiritish oynasi (zaxira uchun) -->
+    <div id="screen-join" class="card hidden">
+        <h3>Taklif kodini kiriting</h3>
+        <input type="text" id="partner-code" placeholder="Sherigingiz yuborgan kodni joylang...">
+        <button type="button" class="btn" id="btn-join-confirm">Davom etish</button>
+        <button type="button" class="btn btn-outline" id="btn-back">Orqaga</button>
+    </div>
+
+    <!-- 2. Savollar oynasi -->
+    <div id="screen-quiz" class="hidden">
+        <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+        <div class="card">
+            <div id="deep-badge" class="badge hidden">🔥 Muhokama uchun muhim savol</div>
+            <div style="font-size: 13px; color: #8b9bb4;" id="q-counter">1 / 15</div>
+            <h3 id="q-text" style="margin-top: 6px;">Savol matni</h3>
+            <div id="options-list"></div>
+            <button type="button" class="btn" id="next-btn" disabled>Keyingi savol</button>
+        </div>
+    </div>
+
+    <!-- 3. Ulashish oynasi (1-ishtirokchi tugatganda) -->
+    <div id="screen-share" class="card hidden">
+        <h3>✅ Sizning javoblaringiz saqlandi!</h3>
+        <p style="font-size: 14px; color: #d0d7de;">Endi quyidagi tugmani bosib sherigingizga yuboring. U havolani bosishi bilan avtomatik 2-ishtirokchi sifatida testga kiradi va yakunda umumiy natija ochiladi:</p>
+        <button type="button" class="btn" id="btn-share-link">📤 Sherikka havolani yuborish</button>
+        <p style="font-size: 12px; color: #8b9bb4; margin-top: 16px;">Agar havola ishlamasa, ushbu kodni nusxalab yuboring:</p>
+        <textarea id="share-code" rows="3" readonly></textarea>
+    </div>
+
+    <!-- 4. Yakuniy tahlil -->
+    <div id="screen-result" class="hidden">
+        <div class="card">
+            <h2>📊 Xarakterlar Taqqoslanishi</h2>
+            <p id="couple-names" style="font-weight: bold; color: #2ea6ff; font-size: 18px;"></p>
+            <div id="comparison-table"></div>
+        </div>
+
+        <div class="card">
+            <h3>🔍 Chuqur tahlil va xulosalar</h3>
+            <div id="analysis-details"></div>
+        </div>
+
+        <div class="card">
+            <h3>💬 Muhokama uchun 5 ta asosiy nuqta</h3>
+            <p style="font-size: 14px; color: #8b9bb4;">3-, 5-, 9-, 11- va 15-savollardagi javoblaringiz asosida:</p>
+            <div id="deep-discussion"></div>
+        </div>
+
+        <button type="button" class="btn" onclick="window.location.href=window.location.pathname">Yangi test boshlash</button>
+    </div>
+
+<script>
+    const BOT_USERNAME = "JuftlikXarakterTestBot";
+    const APP_SHORT_NAME = "bsbsbdb";
+
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+        tg.ready();
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById('user-name').value = tg.initDataUnsafe.user.first_name || "";
+        }
+    }
+
+    const questions = [
+        { q: "1. Kutilmagan tanqid eshitsangiz, birinchi reaksiyangiz qanday?", deep: false, opts: [
+            { t: "Darhol ko‘nglimga og‘ir olaman va ichimga yutaman", s: { hurt: 3, patience: 1 } },
+            { t: "Tezda jahlim chiqadi va o‘zimni himoya qilishga o‘taman", s: { anger: 3, stubborn: 2 } },
+            { t: "Tinchgina tinglab, to‘g‘ri joyi bo‘lsa qabul qilaman", s: { compromise: 3, patience: 3 } }
+        ]},
+        { q: "2. Kelishmovchilik paytida kim birinchi bo‘lib gap boshlashi kerak deb o‘ylaysiz?", deep: false, opts: [
+            { t: "Kim aybdor bo‘lsa, o‘sha birinchi qadam tashlashi shart", s: { stubborn: 3, forgive: 1 } },
+            { t: "Munosabat muhimroq, kim haqligidan qat'i nazar o‘zim gap boshlayman", s: { forgive: 3, compromise: 3 } },
+            { t: "Ikkimiz ham biroz sovib olishimiz kerak, keyin o‘z-o‘zidan gaplashamiz", s: { patience: 2, compromise: 2 } }
+        ]},
+        { q: "3. Yaqin insoningiz siz kutgan e'tiborni bermasa, o‘zingizni qanday tutasiz?", deep: true, opts: [
+            { t: "Tez xafa bo‘laman va buni bildirmaslikka harakat qilib, sovuqqon bo‘lib qolaman", s: { hurt: 3, stubborn: 2 } },
+            { t: "Ochiqchasiga noroziligimni aytaman, ba'zan qizishib ketaman", s: { anger: 2, compromise: 2 } },
+            { t: "Banddir deb tushunishga harakat qilaman va qulay paytda muloyim aytaman", s: { patience: 3, forgive: 3 } }
+        ]},
+        { q: "4. Rejalaringiz to‘satdan o‘zgarib ketsa, asabiylashasizmi?", deep: false, opts: [
+            { t: "Ha, tartib buzilsa tez asabiylashaman", s: { anger: 3, stubborn: 2 } },
+            { t: "Biroz ranjishim mumkin, lekin tez moslashaman", s: { compromise: 2, patience: 2 } },
+            { t: "Muammo emas, vaziyatga qarab yangi reja tuzamiz", s: { patience: 3, compromise: 3 } }
+        ]},
+        { q: "5. Qattiq xafa bo‘lganingizda kechirishingiz uchun qancha vaqt kerak?", deep: true, opts: [
+            { t: "Uzoq vaqt unutolmayman, ishonchim tiklanishi qiyin", s: { hurt: 3, stubborn: 3, forgive: 0 } },
+            { t: "Jahlim tez chiqadi, lekin uzr so‘ralsa tezda kechirib yuboraman", s: { anger: 2, forgive: 3 } },
+            { t: "Vaziyatni tahlil qilib, samimiy suhbatdan so‘ng kechiraman", s: { patience: 3, compromise: 3, forgive: 2 } }
+        ]},
+        { q: "6. Juftingiz boshqa birovni (hamkasb yoki do‘stini) ko‘p maqtasa, ichingizdan nima o‘tadi?", deep: false, opts: [
+            { t: "Kuchli rashk uyg‘onadi va kayfiyatim buziladi", s: { jealousy: 3, hurt: 2 } },
+            { t: "Biroz g‘ashim keladi, lekin sezdirmayman", s: { jealousy: 2, patience: 2 } },
+            { t: "Oddiy holat, o‘zimga va juftimga ishonaman", s: { jealousy: 0, patience: 3 } }
+        ]},
+        { q: "7. Bahsda o‘zingizning nohaq ekaningizni sezib qolsangiz nima qilasiz?", deep: false, opts: [
+            { t: "Baribir o‘z gapimda turib olishga harakat qilaman", s: { stubborn: 3, compromise: 0 } },
+            { t: "Darhol tan olish qiyin, lekin birozdan keyin yumshayman", s: { stubborn: 2, compromise: 2 } },
+            { t: "Ochiqchasiga 'men adashibman' deb tan olaman", s: { compromise: 3, forgive: 3 } }
+        ]},
+        { q: "8. Charchagan yoki stressda bo‘lgan paytingizda atrofingizdagilarga munosabatingiz?", deep: false, opts: [
+            { t: "Arzimagan narsaga ham jahlim chiqib ketishi mumkin", s: { anger: 3, patience: 0 } },
+            { t: "Hech kim bilan gaplashgim kelmaydi, yolg‘iz qolishni istayman", s: { hurt: 2, patience: 2 } },
+            { t: "O‘zimni nazorat qilaman va yaqinlarimga og‘irligimni tushirmayman", s: { patience: 3, compromise: 2 } }
+        ]},
+        { q: "9. Katta qaror qabul qilishda (masalan, xarajat yoki ko‘chish) fikringiz mos kelmasa-chi?", deep: true, opts: [
+            { t: "O‘zimnikini ma'qullatmaguncha taslim bo‘lmayman", s: { stubborn: 3, anger: 1 } },
+            { t: "O‘rtacha yechim (kompromiss) topishga harakat qilaman", s: { compromise: 3, patience: 3 } },
+            { t: "Urush chiqmasligi uchun ko‘pincha yon beraman, lekin ichimda norozi qolaman", s: { hurt: 2, compromise: 2 } }
+        ]},
+        { q: "10. Telefonga yoki xabarlarga kech javob berilsa, xayolingizga nima keladi?", deep: false, opts: [
+            { t: "Shubha va rashk paydo bo‘ladi, qayerdaligini surishtiraman", s: { jealousy: 3, anger: 2 } },
+            { t: "Menga befarq bo‘lib qoldi deb xafa bo‘laman", s: { hurt: 3, jealousy: 1 } },
+            { t: "Ishi chiqib qolgandir deb sabr bilan kutaman", s: { patience: 3, jealousy: 0 } }
+        ]},
+        { q: "11. Qiyin moliyaviy yoki maishiy muammo chiqqanda mas'uliyatni qanday olasiz?", deep: true, opts: [
+            { t: "Vahimaga tushaman yoki kimnidir ayblashni boshlayman", s: { anger: 2, hurt: 2, patience: 0 } },
+            { t: "Sovvuqqonlik bilan yechim qidiraman va vaziyatni qo‘lga olaman", s: { patience: 3, compromise: 3 } },
+            { t: "Yolg‘iz o‘zim hal qilishga urinaman, yordam so‘rashni yoqtirmayman", s: { stubborn: 2, patience: 2 } }
+        ]},
+        { q: "12. Hazil-mutoyiba sizga qaratilganda chegarani qanday belgilaysiz?", deep: false, opts: [
+            { t: "Ko‘p hazillarni ko‘nglimga yaqin olib, tez ranjib qolaman", s: { hurt: 3, patience: 1 } },
+            { t: "Chegaradan o‘tsa, darhol keskin javob qaytaraman", s: { anger: 3, stubborn: 2 } },
+            { t: "O‘zim ham hazil bilan javob beraman, osonlikcha xafa bo‘lmayman", s: { forgive: 3, patience: 3 } }
+        ]},
+        { q: "13. Juftingizning o‘tmishi yoki eski do‘stlari haqida eshitib qolsangiz?", deep: false, opts: [
+            { t: "Juda rashkchiman, bu mavzu meni bezovta qiladi", s: { jealousy: 3, hurt: 2 } },
+            { t: "O‘tmish o‘tmishda qolgan, hozirgi munosabat muhim", s: { patience: 3, forgive: 3, jealousy: 0 } },
+            { t: "Biroz qiziqaman, lekin janjal chiqarmayman", s: { jealousy: 1, patience: 2 } }
+        ]},
+        { q: "14. Sizga nisbatan adolatsizlik qilinsa, ichingizdagi g‘azabni qanday bosasiz?", deep: false, opts: [
+            { t: "Darhol portlayman, gapimni ichimda saqlay olmayman", s: { anger: 3, patience: 0 } },
+            { t: "Uzoq vaqt jim yurib, sovuq munosabat bilan jazolayman", s: { stubborn: 3, hurt: 2 } },
+            { t: "O‘zimni bosib olib, keyin bosiqlik bilan tushuntiraman", s: { patience: 3, compromise: 3 } }
+        ]},
+        { q: "15. Munosabatlarda siz uchun eng kechirib bo‘lmaydigan holat qaysi?", deep: true, opts: [
+            { t: "Xiyonat va yolg‘on — ishonch bir marta sinsa, tamom", s: { jealousy: 2, stubborn: 2, forgive: 0 } },
+            { t: "Behurmatlik va og‘ir paytda yolg‘iz tashlab ketish", s: { hurt: 3, compromise: 1 } },
+            { t: "Muloqot qilishni xohlamaslik va muammoni hal qilmasdan qochish", s: { compromise: 3, patience: 2 } }
+        ]}
+    ];
+
+    let currentQ = 0;
+    let selectedOpt = null;
+    let answers = [];
+    let userName = "";
+    let partnerData = null;
+
+    // Telegram start_param yoki URL parametr orqali sherik ma'lumotini avtomatik o'qish
+    function checkIncomingData() {
+        let param = null;
+        if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+            param = tg.initDataUnsafe.start_param;
+        } else {
+            const urlParams = new URLSearchParams(window.location.search);
+            param = urlParams.get('p') || urlParams.get('tgWebAppStartParam');
+        }
+        if (param) {
+            try {
+                // Base64URL ni oddiy Base64 ga o'girish
+                let b64 = param.replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const decoded = JSON.parse(decodeURIComponent(escape(atob(b64))));
+                if (decoded && decoded.name && Array.isArray(decoded.ans)) {
+                    partnerData = decoded;
+                    const banner = document.getElementById('invite-banner');
+                    banner.innerHTML = `💌 <b>${partnerData.name}</b> sizni testga taklif qildi! Ismingizni kiriting va 15 ta savolga javob bering — yakunda natijalaringiz taqqoslanadi.`;
+                    banner.classList.remove('hidden');
+                    document.getElementById('btn-manual-code').classList.add('hidden');
+                }
+            } catch (e) {
+                console.log("Param parse error", e);
+            }
+        }
+    }
+    checkIncomingData();
+
+    function showScreen(id) {
+        ['screen-start', 'screen-join', 'screen-quiz', 'screen-share', 'screen-result'].forEach(s => {
+            document.getElementById(s).classList.add('hidden');
+        });
+        document.getElementById(id).classList.remove('hidden');
+    }
+
+    document.getElementById('btn-start').addEventListener('click', function() {
+        userName = document.getElementById('user-name').value.trim() || (partnerData ? "2-ishtirokchi" : "1-ishtirokchi");
+        initQuiz();
+    });
+
+    document.getElementById('btn-manual-code').addEventListener('click', function() {
+        showScreen('screen-join');
+    });
+
+    document.getElementById('btn-back').addEventListener('click', function() {
+        showScreen('screen-start');
+    });
+
+    document.getElementById('btn-join-confirm').addEventListener('click', function() {
+        const raw = document.getElementById('partner-code').value.trim();
+        try {
+            let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            partnerData = JSON.parse(decodeURIComponent(escape(atob(b64))));
+            userName = document.getElementById('user-name').value.trim() || "2-ishtirokchi";
+            initQuiz();
+        } catch (e) {
+            alert("Kod noto‘g‘ri! Sherigingiz yuborgan kodni to‘liq nusxalang.");
+        }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', function() {
+        if (selectedOpt === null) return;
+        answers.push(selectedOpt);
+        currentQ++;
+        if (currentQ < questions.length) {
+            renderQuestion();
+        } else {
+            finishQuiz();
+        }
+    });
+
+    function initQuiz() {
+        currentQ = 0;
+        answers = [];
+        showScreen('screen-quiz');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        selectedOpt = null;
+        document.getElementById('next-btn').disabled = true;
+        const item = questions[currentQ];
+        document.getElementById('q-counter').innerText = `${currentQ + 1} / ${questions.length}`;
+        document.getElementById('progress-bar').style.width = `${(currentQ / questions.length) * 100}%`;
+        document.getElementById('q-text').innerText = item.q;
+        
+        const badge = document.getElementById('deep-badge');
+        item.deep ? badge.classList.remove('hidden') : badge.classList.add('hidden');
+
+        const list = document.getElementById('options-list');
+        list.innerHTML = "";
+        item.opts.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = opt.t;
+            div.addEventListener('click', function() {
+                document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+                div.classList.add('selected');
+                selectedOpt = idx;
+                document.getElementById('next-btn').disabled = false;
+            });
+            list.appendChild(div);
+        });
+    }
+
+    function calcScores(ansArray) {
+        let totals = { hurt: 0, anger: 0, forgive: 0, stubborn: 0, compromise: 0, patience: 0, jealousy: 0 };
+        ansArray.forEach((optIdx, qIdx) => {
+            const s = questions[qIdx].opts[optIdx].s;
+            for (let k in s) totals[k] += s[k];
+        });
+        return totals;
+    }
+
+    function finishQuiz() {
+        const myData = { name: userName, ans: answers };
+        if (!partnerData) {
+            // Base64URL formatida kodlash (Telegram startapp uchun xavfsiz)
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(myData))))
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            document.getElementById('share-code').value = encoded;
+            showScreen('screen-share');
+
+            document.getElementById('btn-share-link').onclick = function() {
+                const inviteLink = `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=${encoded}`;
+                const msgText = `❤️ Men "Juftlik Xarakter Testi"ni topshirdim! Endi sening navbating — havolani bosib javob ber, yakunda xarakterlarimiz qanchalik mos kelishini ko‘ramiz:`;
+                const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(inviteLink)}&text=${encodeURIComponent(msgText)}`;
+      
